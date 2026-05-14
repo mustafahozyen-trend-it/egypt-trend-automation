@@ -1,0 +1,42 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# Environment
+.env
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Artifacts (keep structure, ignore content)
+artifacts/runs/
+artifacts/images/*.png
+artifacts/images/*.jpg
+artifacts/videos/*.mp4
+artifacts/reports/*.json
+!artifacts/.gitkeep
+!artifacts/images/.gitkeep
+!artifacts/videos/.gitkeep
+!artifacts/reports/.gitkeep
+
+# Logs
+logs/*.log
+!logs/.gitkeep
+
+config.yaml

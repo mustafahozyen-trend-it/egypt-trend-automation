@@ -1,0 +1,3 @@
+# OVERRIDE caption & hashtags using PublishOptimizer
+caption = self.publish_optimizer.build_caption(viral_pattern["pattern_id"])
+hashtags = self.publish_optimizer.build_hashtags(viral_pattern["pattern_id"])

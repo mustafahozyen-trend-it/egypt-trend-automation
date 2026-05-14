@@ -1,0 +1,128 @@
+# Egypt Daily Trend Automation - Configuration
+# Copy this to config.yaml and fill in your values
+
+schedule:
+  cron: "0 8 * * *"          # Daily at 8:00 AM
+  timezone: "Africa/Cairo"
+  enabled: true
+
+telegram:
+  bot_token: "${TELEGRAM_BOT_TOKEN}"
+  chat_id: "${TELEGRAM_CHAT_ID}"
+  approval_timeout_minutes: 120
+  max_file_size_mb: 50
+
+approval:
+  mode: false                 # true = wait for Telegram approval before publishing
+  timeout_minutes: 120
+
+gemini:
+  api_key: "${GEMINI_API_KEY}"
+  model: "gemini-2.0-flash-exp"
+  image_model: "imagen-3.0-generate-002"
+  max_retries: 3
+  retry_delay_seconds: 5
+
+video:
+  provider: "runway"          # runway | pika | stable_video
+  api_key: "${VIDEO_API_KEY}"
+  duration_seconds: 15
+  aspect_ratio: "9:16"
+  max_retries: 3
+  retry_delay_seconds: 10
+  style: "cinematic"
+
+social_platforms:
+  facebook:
+    enabled: false
+    page_id: "${FACEBOOK_PAGE_ID}"
+    access_token: "${FACEBOOK_ACCESS_TOKEN}"
+  instagram:
+    enabled: false
+    account_id: "${INSTAGRAM_ACCOUNT_ID}"
+    access_token: "${INSTAGRAM_ACCESS_TOKEN}"
+  tiktok:
+    enabled: false
+    # TikTok Content Posting API requires approved developer app
+    access_token: "${TIKTOK_ACCESS_TOKEN}"
+
+audience_profile:
+  primary_country: "Egypt"
+  primary_language: "ar"
+  secondary_language: "en"
+  age_range: "18-35"
+  interests:
+    - entertainment
+    - sports
+    - technology
+    - culture
+    - humor
+
+languages:
+  - ar
+  - en
+
+trend_collection:
+  num_trends_to_analyze: 20
+  sources:
+    google_trends: true
+    twitter: true
+    tiktok: true
+    youtube: true
+    news: true
+  google_trends_geo: "EG"
+  search_languages:
+    - ar
+    - en
+
+scoring:
+  weights:
+    virality: 0.25
+    egypt_relevance: 0.25
+    visual_potential: 0.15
+    safety: 0.15
+    memeability: 0.10
+    audience_fit: 0.10
+  minimum_score: 0.4
+  safety_threshold: 0.7       # Reject if safety score below this
+
+content:
+  image_style: "vibrant, modern, social-media-optimized"
+  video_style: "fast-paced, hook-first, vertical"
+  include_cta: true
+  cta_text_ar: "تابعونا للمزيد!"
+  cta_text_en: "Follow us for more!"
+
+safety:
+  strictness: "high"          # low | medium | high
+  blocked_topics:
+    - politics
+    - religion_controversy
+    - military
+    - terrorism
+    - explicit_content
+  require_manual_review_topics:
+    - celebrity_gossip
+    - health_claims
+    - financial_advice
+
+storage:
+  base_path: "./artifacts"
+  images_path: "./artifacts/images"
+  videos_path: "./artifacts/videos"
+  reports_path: "./artifacts/reports"
+  trend_data_path: "./artifacts/trend_data"
+  max_retention_days: 30
+
+retry:
+  max_attempts: 3
+  base_delay_seconds: 5
+  max_delay_seconds: 60
+  exponential_backoff: true
+
+logging:
+  level: "INFO"
+  file_logging: true
+  log_dir: "./logs"
+  structured: true
+  max_log_files: 30

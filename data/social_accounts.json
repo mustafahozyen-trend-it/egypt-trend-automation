@@ -1,0 +1,38 @@
+﻿[
+  {
+    "id": "acc_001",
+    "account_name": "Main TikTok",
+    "platform": "tiktok",
+    "username": "@your_tiktok",
+    "niche": "satisfying_visual_loops",
+    "status": "active",
+    "posting_mode": "manual",
+    "priority": 1,
+    "daily_limit": 2,
+    "notes": "Main testing account"
+  },
+  {
+    "id": "acc_002",
+    "account_name": "Instagram Reels",
+    "platform": "instagram",
+    "username": "@your_instagram",
+    "niche": "satisfying_visual_loops",
+    "status": "active",
+    "posting_mode": "manual",
+    "priority": 2,
+    "daily_limit": 1,
+    "notes": "IG Reels distribution"
+  },
+  {
+    "id": "acc_003",
+    "account_name": "Facebook Reels",
+    "platform": "facebook",
+    "username": "Your Page Name",
+    "niche": "satisfying_visual_loops",
+    "status": "active",
+    "posting_mode": "manual",
+    "priority": 3,
+    "daily_limit": 1,
+    "notes": "Facebook backup distribution"
+  }
+]

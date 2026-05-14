@@ -1,0 +1,115 @@
+{
+  "action": "save_and_close",
+  "saved_at": "2026-05-08T20:22:37.661089",
+  "run_id": "98f2b165-21d",
+  "formatted_output": {
+    "metadata": {
+      "publish_id": "f8ffb3b3",
+      "run_id": "98f2b165-21d",
+      "platform": "tiktok",
+      "status": "pending_review"
+    },
+    "idea": {
+      "title": "Metal Magnetic Motion",
+      "pattern_id": "metal_magnetic",
+      "source": "viral_pattern_engine",
+      "trigger": "visual_retention",
+      "reach_score": 7,
+      "confidence_score": 7
+    },
+    "creative_decision": {
+      "hook": "استنى... فيه حاجة غريبة هتحصل",
+      "open_loop_question": "إيه اللي هيحصل؟",
+      "loop_design": "آخر لقطة ترجع لأول لقطة",
+      "visual_hook": "smooth looping visual satisfying motion",
+      "fusion_score": 8,
+      "decision": "approve"
+    },
+    "media_plan": {
+      "asset_type": "manual_video_generation",
+      "video_style": "satisfying_visual_loop",
+      "duration_seconds": 6,
+      "video_prompt": "Ultra realistic 6-second seamless looping video, polished metallic spheres moving in a smooth magnetic pattern, reflective surfaces, physically believable motion, stable lighting, minimal background, perfect loop, vertical 9:16, no text, no logo, no watermark, no humans, no faces, no hands, no distorted geometry, no flicker, no glitches, no artifacts, no shaky camera, no chaotic motion, no low quality, no blur",
+      "negative_prompt": "no text, no logo, no watermark, no humans, no faces, no hands, no distorted geometry, no flicker, no glitches, no artifacts, no shaky camera, no chaotic motion, no low quality, no blur"
+    },
+    "platform_plan": {
+      "platform": "tiktok",
+      "caption": "ركز كويس في اللي جاي 👇\n\nهتفهم ليه الناس بتعيد الفيديو ده 👀",
+      "hashtags": [
+        "#satisfying",
+        "#oddlysatisfying",
+        "#loop",
+        "#viral",
+        "#fyp"
+      ]
+    },
+    "review_state": {
+      "human_approved": false,
+      "requires_human_approval": true,
+      "status": "pending_review"
+    }
+  },
+  "publish_item": {
+    "publish_id": "f8ffb3b3",
+    "run_id": "98f2b165-21d",
+    "platform": "tiktok",
+    "content": {
+      "hook": "استنى... فيه حاجة غريبة هتحصل",
+      "idea": {
+        "source": "viral_pattern_engine",
+        "pattern_id": "metal_magnetic",
+        "idea_title": "Metal Magnetic Motion",
+        "primary_trigger": "visual_retention",
+        "visual_core": "motion based abstract visual",
+        "one_image_scene": "smooth looping visual satisfying motion",
+        "reach_score": 7,
+        "confidence_score": 7
+      },
+      "fusion": {
+        "decision": "approve",
+        "visual_score": 8,
+        "retention_score": 8,
+        "fusion_score": 8,
+        "over_exaggeration_score": 8,
+        "unexpected_behavior_score": 8,
+        "open_loop_question": "إيه اللي هيحصل؟",
+        "visual_hook": "smooth looping visual satisfying motion",
+        "loop_design": "آخر لقطة ترجع لأول لقطة"
+      },
+      "scene_plan": {
+        "decision": "approve",
+        "structure": "hook_setup_build_twist_loop",
+        "scenes": []
+      },
+      "fusion_upgrade": {
+        "decision": "approve",
+        "upgraded_fusion_score": 8,
+        "weak_points": []
+      },
+      "asset_type": "manual_video_generation",
+      "video_style": "satisfying_visual_loop",
+      "video_duration_seconds": 6,
+      "video_prompt": "Ultra realistic 6-second seamless looping video, polished metallic spheres moving in a smooth magnetic pattern, reflective surfaces, physically believable motion, stable lighting, minimal background, perfect loop, vertical 9:16, no text, no logo, no watermark, no humans, no faces, no hands, no distorted geometry, no flicker, no glitches, no artifacts, no shaky camera, no chaotic motion, no low quality, no blur",
+      "negative_prompt": "no text, no logo, no watermark, no humans, no faces, no hands, no distorted geometry, no flicker, no glitches, no artifacts, no shaky camera, no chaotic motion, no low quality, no blur"
+    },
+    "caption": "ركز كويس في اللي جاي 👇\n\nهتفهم ليه الناس بتعيد الفيديو ده 👀",
+    "hashtags": [
+      "#satisfying",
+      "#oddlysatisfying",
+      "#loop",
+      "#viral",
+      "#fyp"
+    ],
+    "status": "pending_review",
+    "human_approved": false,
+    "requires_human_approval": true
+  },
+  "run_result": {
+    "run_id": "98f2b165-21d",
+    "status": "completed",
+    "errors": [],
+    "warnings": []
+  },
+  "run_meta": null,
+  "state": null
+}

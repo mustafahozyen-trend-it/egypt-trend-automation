@@ -1,0 +1,709 @@
+﻿import json
+import subprocess
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import streamlit as st
+
+
+ROOT = Path(__file__).parent
+RUNS_DIR = ROOT / "artifacts" / "runs"
+REPORTS_DIR = ROOT / "artifacts" / "reports"
+
+
+st.set_page_config(
+    page_title="Egypt Trend Automation",
+    page_icon="⚙️",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+
+st.markdown("""
+<style>
+.main-header {
+    padding: 18px 22px;
+    border-radius: 18px;
+    background: linear-gradient(90deg, #111827, #1f2937);
+    color: white;
+    margin-bottom: 18px;
+}
+.card {
+    padding: 18px;
+    border-radius: 16px;
+    background: #f8fafc;
+    border: 1px solid #e5e7eb;
+    margin-bottom: 12px;
+}
+.small-muted {
+    color: #6b7280;
+    font-size: 14px;
+}
+.status-pill {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #eef2ff;
+    color: #3730a3;
+    font-weight: 600;
+}
+</style>
+""", unsafe_allow_html=True)
+
+
+def read_json(path: Path):
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception as e:
+        return {"error": str(e)}
+
+
+def write_json(path: Path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2, default=str),
+        encoding="utf-8",
+    )
+
+
+def get_runs():
+    if not RUNS_DIR.exists():
+        return []
+    return sorted(
+        [p for p in RUNS_DIR.iterdir() if p.is_dir()],
+        key=lambda p: p.stat().st_mtime,
+        reverse=True,
+    )
+
+
+def run_command(command: list[str]):
+    if command and command[0] == "python":
+        command = [sys.executable] + command[1:]
+
+    result = subprocess.run(
+        command,
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    return result.stdout, result.stderr, result.returncode
+
+
+def load_run(run_dir: Path):
+    return {
+        "formatted": read_json(run_dir / "formatted_publish_output.json"),
+        "publish_item": read_json(run_dir / "publish_item.json"),
+        "run_result": read_json(run_dir / "run_result.json"),
+        "run_meta": read_json(run_dir / "run_meta.json"),
+        "state": read_json(run_dir / "state.json"),
+    }
+
+
+def set_review_status(run_dir: Path, approved: bool):
+    publish_path = run_dir / "publish_item.json"
+    formatted_path = run_dir / "formatted_publish_output.json"
+
+    publish_item = read_json(publish_path) or {}
+    formatted = read_json(formatted_path) or {}
+
+    status = "approved" if approved else "rejected"
+
+    publish_item["human_approved"] = approved
+    publish_item["status"] = status
+    publish_item["reviewed_at"] = datetime.now().isoformat()
+
+    formatted.setdefault("review_state", {})
+    formatted.setdefault("metadata", {})
+
+    formatted["review_state"]["human_approved"] = approved
+    formatted["review_state"]["requires_human_approval"] = False
+    formatted["review_state"]["status"] = status
+    formatted["review_state"]["reviewed_at"] = datetime.now().isoformat()
+    formatted["metadata"]["status"] = status
+
+    write_json(publish_path, publish_item)
+    write_json(formatted_path, formatted)
+
+    write_json(
+        run_dir / "review_decision.json",
+        {
+            "run_id": run_dir.name,
+            "decision": status,
+            "reviewed_at": datetime.now().isoformat(),
+        },
+    )
+
+
+def export_client_report(run_dir: Path):
+    data = load_run(run_dir)
+    formatted = data["formatted"] or {}
+    publish_item = data["publish_item"] or {}
+
+    report = {
+        "report_title": "AI Content Production Output Report",
+        "run_id": run_dir.name,
+        "generated_at": datetime.now().isoformat(),
+        "production_summary": {
+            "platform": formatted.get("metadata", {}).get("platform"),
+            "status": formatted.get("metadata", {}).get("status"),
+            "content_package_generated": bool(formatted),
+            "ready_for_human_review": formatted.get("review_state", {}).get("requires_human_approval"),
+        },
+        "content_output": formatted,
+        "raw_publish_payload": publish_item,
+    }
+
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    report_path = REPORTS_DIR / f"client_content_output_{run_dir.name}.json"
+    write_json(report_path, report)
+    return report_path
+
+
+runs = get_runs()
+
+
+with st.sidebar:
+    st.title("⚙️ Control Center")
+    st.caption("Egypt Trend Automation")
+
+    st.divider()
+
+    if st.button("🚀 Run Production", use_container_width=True):
+        with st.spinner("Running production pipeline..."):
+            stdout, stderr, code = run_command(["python", "main.py", "run"])
+        st.session_state["last_command_output"] = stdout or stderr
+        st.session_state["last_command_code"] = code
+        st.rerun()
+
+    if st.button("🧪 Run Dry Run", use_container_width=True):
+        with st.spinner("Running dry run..."):
+            stdout, stderr, code = run_command(["python", "main.py", "dry-run"])
+        st.session_state["last_command_output"] = stdout or stderr
+        st.session_state["last_command_code"] = code
+        st.rerun()
+
+    if st.button("🔄 Refresh", use_container_width=True):
+        st.rerun()
+
+    st.divider()
+    st.caption("Session Controls")
+
+    if st.button("💾 Save", use_container_width=True):
+        stdout, stderr, code = run_command(["python", "main.py", "ui-save"])
+        st.session_state["last_command_output"] = stdout or stderr
+        st.session_state["last_command_code"] = code
+        st.rerun()
+
+    if st.button("💾▶️ Save & Run", use_container_width=True):
+        stdout, stderr, code = run_command(["python", "main.py", "ui-save-and-run"])
+        st.session_state["last_command_output"] = stdout or stderr
+        st.session_state["last_command_code"] = code
+        st.rerun()
+
+    if st.button("💾⛔ Save & Close", use_container_width=True):
+        stdout, stderr, code = run_command(["python", "main.py", "ui-save-and-close"])
+        st.session_state["last_command_output"] = stdout or stderr
+        st.session_state["last_command_code"] = code
+        st.success("Saved. Closing UI server...")
+        import os
+        os._exit(0)
+
+    if st.button("✅ Validate System", use_container_width=True):
+        stdout, stderr, code = run_command(["powershell", "-ExecutionPolicy", "Bypass", "-File", ".\\launchers\\validate_system.ps1"])
+        st.session_state["last_command_output"] = stdout or stderr
+        st.session_state["last_command_code"] = code
+        st.rerun()
+
+    
+
+    st.divider()
+    if st.button("🧬 تطور الأوامر", use_container_width=True):
+        st.session_state["show_evolution"] = True
+        st.rerun()
+
+    if st.session_state.get("show_evolution", False):
+        show_evolution_page()
+        st.stop()
+
+# ========== صفحة تطور الأوامر ==========
+def show_evolution_page():
+    import streamlit as st
+    import json
+    import random
+    import re
+    from pathlib import Path
+    from datetime import datetime
+    
+    st.header("🧬 تطور الأوامر")
+    
+    # دوال مساعدة محلية
+    def load_prompts():
+        path = Path("data/prompts/pool.json")
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+        return []
+    
+    def save_prompts(prompts):
+        path = Path("data/prompts/pool.json")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(prompts, indent=2, ensure_ascii=False), encoding="utf-8")
+    
+    def add_prompt(text, score=0):
+        prompts = load_prompts()
+        new_id = max([p.get("id", 0) for p in prompts]) + 1 if prompts else 1
+        prompts.append({"id": new_id, "text": text, "score": score, "uses": 0, "created_at": datetime.now().isoformat()})
+        save_prompts(prompts)
+    
+    def update_score(pid, score):
+        prompts = load_prompts()
+        for p in prompts:
+            if p["id"] == pid:
+                p["score"] = score
+                p["uses"] = p.get("uses", 0) + 1
+                break
+        save_prompts(prompts)
+    
+    def delete_prompt(pid):
+        prompts = load_prompts()
+        prompts = [p for p in prompts if p["id"] != pid]
+        save_prompts(prompts)
+    
+    prompts = load_prompts()
+    
+    tab1, tab2, tab3, tab4 = st.tabs(["📋 إدارة", "🧬 طفرات", "🎨 توليد", "📊 إحصائيات"])
+    
+    with tab1:
+        st.subheader("إدارة الأوامر")
+        with st.expander("➕ إضافة"):
+            new_text = st.text_area("النص:", height=80)
+            new_score = st.slider("الدرجة:", 0.0, 10.0, 5.0)
+            if st.button("إضافة"):
+                if new_text.strip():
+                    add_prompt(new_text, new_score)
+                    st.rerun()
+        for p in prompts:
+            col1, col2, col3 = st.columns([4, 1, 1])
+            col1.write(f"{p['text'][:100]}")
+            new_val = col2.number_input("درجة", value=float(p["score"]), step=0.5, key=f"sc_{p['id']}", label_visibility="collapsed")
+            if new_val != p["score"]:
+                update_score(p["id"], new_val)
+                st.rerun()
+            if col3.button("🗑️", key=f"del_{p['id']}"):
+                delete_prompt(p["id"])
+                st.rerun()
+    
+    with tab2:
+        st.subheader("طفرات وتهجين")
+        if prompts:
+            src = st.selectbox("اختر أمراً:", [f"{p['id']}: {p['text'][:50]}" for p in prompts])
+            if st.button("توليد طفرة"):
+                sid = int(src.split(":")[0])
+                sp = next(p for p in prompts if p["id"] == sid)
+                mutations = [
+                    lambda t: t + " slow motion",
+                    lambda t: t + " neon lighting",
+                    lambda t: "Start with zoom: " + t,
+                ]
+                import random
+                mutated = random.choice(mutations)(sp["text"])
+                st.code(mutated)
+                if st.button("حفظ"):
+                    add_prompt(mutated, 5.0)
+                    st.rerun()
+    
+    with tab3:
+        st.subheader("توليد سريع")
+        prompt = st.text_area("أمر التوليد:", height=80)
+        if st.button("توليد"):
+            if prompt.strip():
+                st.success(f"تم التوليد: {prompt[:100]}")
+    
+    with tab4:
+        st.subheader("إحصائيات")
+        if prompts:
+            st.metric("عدد الأوامر", len(prompts))
+            avg = sum(p["score"] for p in prompts) / len(prompts)
+            st.metric("متوسط الدرجة", f"{avg:.2f}")
+        stdout, stderr, code = run_command([r'C:\Users\pentavalue\Desktop\egypt-trend-automation\.venv\Scripts\pytest.exe', '-v'])
+        st.session_state["last_command_output"] = stdout or stderr
+        st.session_state["last_command_code"] = code
+        st.rerun()
+
+    st.divider()
+
+
+# ========== صفحة تطور الأوامر ==========
+def show_evolution_page():
+    import streamlit as st
+    import json
+    import random
+    import re
+    from pathlib import Path
+    from datetime import datetime
+    
+    st.header("🧬 تطور الأوامر")
+    
+    # دوال مساعدة محلية
+    def load_prompts():
+        path = Path("data/prompts/pool.json")
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8"))
+        return []
+    
+    def save_prompts(prompts):
+        path = Path("data/prompts/pool.json")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(prompts, indent=2, ensure_ascii=False), encoding="utf-8")
+    
+    def add_prompt(text, score=0):
+        prompts = load_prompts()
+        new_id = max([p.get("id", 0) for p in prompts]) + 1 if prompts else 1
+        prompts.append({"id": new_id, "text": text, "score": score, "uses": 0, "created_at": datetime.now().isoformat()})
+        save_prompts(prompts)
+    
+    def update_score(pid, score):
+        prompts = load_prompts()
+        for p in prompts:
+            if p["id"] == pid:
+                p["score"] = score
+                p["uses"] = p.get("uses", 0) + 1
+                break
+        save_prompts(prompts)
+    
+    def delete_prompt(pid):
+        prompts = load_prompts()
+        prompts = [p for p in prompts if p["id"] != pid]
+        save_prompts(prompts)
+    
+    prompts = load_prompts()
+    
+    tab1, tab2, tab3, tab4 = st.tabs(["📋 إدارة", "🧬 طفرات", "🎨 توليد", "📊 إحصائيات"])
+    
+    with tab1:
+        st.subheader("إدارة الأوامر")
+        with st.expander("➕ إضافة"):
+            new_text = st.text_area("النص:", height=80)
+            new_score = st.slider("الدرجة:", 0.0, 10.0, 5.0)
+            if st.button("إضافة"):
+                if new_text.strip():
+                    add_prompt(new_text, new_score)
+                    st.rerun()
+        for p in prompts:
+            col1, col2, col3 = st.columns([4, 1, 1])
+            col1.write(f"{p['text'][:100]}")
+            new_val = col2.number_input("درجة", value=float(p["score"]), step=0.5, key=f"sc_{p['id']}", label_visibility="collapsed")
+            if new_val != p["score"]:
+                update_score(p["id"], new_val)
+                st.rerun()
+            if col3.button("🗑️", key=f"del_{p['id']}"):
+                delete_prompt(p["id"])
+                st.rerun()
+    
+    with tab2:
+        st.subheader("طفرات وتهجين")
+        if prompts:
+            src = st.selectbox("اختر أمراً:", [f"{p['id']}: {p['text'][:50]}" for p in prompts])
+            if st.button("توليد طفرة"):
+                sid = int(src.split(":")[0])
+                sp = next(p for p in prompts if p["id"] == sid)
+                mutations = [
+                    lambda t: t + " slow motion",
+                    lambda t: t + " neon lighting",
+                    lambda t: "Start with zoom: " + t,
+                ]
+                import random
+                mutated = random.choice(mutations)(sp["text"])
+                st.code(mutated)
+                if st.button("حفظ"):
+                    add_prompt(mutated, 5.0)
+                    st.rerun()
+    
+    with tab3:
+        st.subheader("توليد سريع")
+        prompt = st.text_area("أمر التوليد:", height=80)
+        if st.button("توليد"):
+            if prompt.strip():
+                st.success(f"تم التوليد: {prompt[:100]}")
+    
+    with tab4:
+        st.subheader("إحصائيات")
+        if prompts:
+            st.metric("عدد الأوامر", len(prompts))
+            avg = sum(p["score"] for p in prompts) / len(prompts)
+            st.metric("متوسط الدرجة", f"{avg:.2f}")
+    if runs:
+        selected_run = st.selectbox(
+            "Run History",
+            runs,
+            format_func=lambda p: p.name,
+        )
+    else:
+        selected_run = None
+
+    st.divider()
+    st.caption("Connected backend commands:")
+    st.success("run")
+    st.success("dry-run")
+    st.caption("Image/video direct buttons hidden until backend commands exist.")
+
+
+st.markdown("""
+<div class="main-header">
+    <h1 style="margin:0;">Egypt Trend Automation</h1>
+    <p style="margin:6px 0 0 0;">AI Content Production Control Panel</p>
+</div>
+""", unsafe_allow_html=True)
+
+
+if "last_command_output" in st.session_state:
+    with st.expander("Last Command Output", expanded=True):
+        st.code(st.session_state["last_command_output"], language="text")
+
+
+if not selected_run:
+    st.warning("No runs found. Start with Run Production from the sidebar.")
+    st.stop()
+
+
+data = load_run(selected_run)
+formatted = data["formatted"]
+publish_item = data["publish_item"]
+run_result = data["run_result"]
+run_meta = data["run_meta"]
+state = data["state"]
+
+
+metadata = formatted.get("metadata", {}) if formatted else {}
+idea = formatted.get("idea", {}) if formatted else {}
+creative = formatted.get("creative_decision", {}) if formatted else {}
+media = formatted.get("media_plan", {}) if formatted else {}
+platform = formatted.get("platform_plan", {}) if formatted else {}
+review = formatted.get("review_state", {}) if formatted else {}
+
+
+top1, top2, top3, top4 = st.columns(4)
+
+top1.metric("Run ID", selected_run.name)
+top2.metric("Platform", metadata.get("platform", "N/A"))
+top3.metric("Status", metadata.get("status", "Unknown"))
+top4.metric("Idea", idea.get("title", "N/A"))
+
+
+action1, action2, action3, action4 = st.columns(4)
+
+with action1:
+    if st.button("✅ Approve Output", use_container_width=True):
+        set_review_status(selected_run, approved=True)
+        st.success("Output approved.")
+        st.rerun()
+
+with action2:
+    if st.button("❌ Reject Output", use_container_width=True):
+        set_review_status(selected_run, approved=False)
+        st.warning("Output rejected.")
+        st.rerun()
+
+with action3:
+    if st.button("📄 Export Client Report", use_container_width=True):
+        report_path = export_client_report(selected_run)
+        st.success(f"Exported: {report_path}")
+
+with action4:
+    if st.button("📂 Open Run Folder", use_container_width=True):
+        import os
+        os.startfile(selected_run)
+
+media_action1, media_action2 = st.columns(2)
+
+with media_action1:
+    if st.button("🖼 Open Image Folder", use_container_width=True):
+        import os
+        image_dir = selected_run / "image"
+        if image_dir.exists():
+            os.startfile(image_dir)
+        else:
+            st.warning("No image folder found for this run.")
+
+with media_action2:
+    if st.button("🎥 Open Video Folder", use_container_width=True):
+        import os
+        video_dir = selected_run / "video"
+        if video_dir.exists():
+            os.startfile(video_dir)
+        else:
+            st.warning("No video folder found for this run.")
+
+
+st.divider()
+
+
+tab1, tab2, tab3, tab4, tab5 = st.tabs(
+    [
+        "📌 Executive Output",
+        "🎬 Prompt Package",
+        "🖼 Media Assets",
+        "🧾 Raw Artifacts",
+        "⬇️ Downloads",
+    ]
+)
+
+
+with tab1:
+    if not formatted:
+        st.warning("No structured output found.")
+    else:
+        left, right = st.columns([1.1, 1])
+
+        with left:
+            st.markdown("### Generated Idea")
+            st.markdown(f"""
+<div class="card">
+<b>Title:</b> {idea.get("title", "")}<br>
+<b>Pattern ID:</b> {idea.get("pattern_id", "")}<br>
+<b>Trigger:</b> {idea.get("trigger", "")}<br>
+<b>Reach Score:</b> {idea.get("reach_score", "")}<br>
+<b>Confidence Score:</b> {idea.get("confidence_score", "")}
+</div>
+""", unsafe_allow_html=True)
+
+            st.markdown("### Platform Package")
+            st.markdown(f"""
+<div class="card">
+<b>Platform:</b> {platform.get("platform", "")}<br>
+<b>Asset Type:</b> {media.get("asset_type", "")}<br>
+<b>Video Style:</b> {media.get("video_style", "")}<br>
+<b>Duration:</b> {media.get("duration_seconds", "")} seconds
+</div>
+""", unsafe_allow_html=True)
+
+        with right:
+            st.markdown("### Creative Decision")
+            st.markdown(f"""
+<div class="card">
+<b>Decision:</b> {creative.get("decision", "")}<br>
+<b>Fusion Score:</b> {creative.get("fusion_score", "")}/10<br>
+<b>Hook:</b> {creative.get("hook", "")}<br>
+<b>Open Loop:</b> {creative.get("open_loop_question", "")}<br>
+<b>Loop Design:</b> {creative.get("loop_design", "")}
+</div>
+""", unsafe_allow_html=True)
+
+            st.markdown("### Review State")
+            st.json(review)
+
+        st.markdown("### Caption")
+        st.code(platform.get("caption", ""), language="text")
+
+        st.markdown("### Hashtags")
+        st.code(" ".join(platform.get("hashtags", [])), language="text")
+
+
+with tab2:
+    if not formatted:
+        st.warning("No prompt package found.")
+    else:
+        st.markdown("### Hook")
+        st.code(creative.get("hook", ""), language="text")
+
+        st.markdown("### AI Video Prompt")
+        st.code(media.get("video_prompt", ""), language="text")
+
+        st.markdown("### Negative Prompt")
+        st.code(media.get("negative_prompt", ""), language="text")
+
+        st.markdown("### Caption")
+        st.code(platform.get("caption", ""), language="text")
+
+        st.markdown("### Hashtags")
+        st.code(" ".join(platform.get("hashtags", [])), language="text")
+
+
+with tab3:
+    image_dir = selected_run / "image"
+    video_dir = selected_run / "video"
+
+    final_image = image_dir / "final.png"
+    video_files = list(video_dir.glob("*.mp4")) if video_dir.exists() else []
+
+    media_col1, media_col2 = st.columns(2)
+
+    with media_col1:
+        st.markdown("### Image")
+        if final_image.exists():
+            st.image(str(final_image), use_container_width=True)
+        else:
+            st.info("No final image found for this run.")
+
+    with media_col2:
+        st.markdown("### Video")
+        if video_files:
+            st.video(str(video_files[0]))
+        else:
+            st.info("No generated MP4 video found for this run.")
+
+    image_attempts = read_json(image_dir / "image_attempts.json")
+    video_attempts = read_json(video_dir / "video_attempts.json")
+
+    if image_attempts:
+        with st.expander("Image Attempts"):
+            st.json(image_attempts)
+
+    if video_attempts:
+        with st.expander("Video Attempts"):
+            st.json(video_attempts)
+
+
+with tab4:
+    artifact_files = list(selected_run.rglob("*.json"))
+
+    if artifact_files:
+        selected_file = st.selectbox(
+            "Artifact file",
+            artifact_files,
+            format_func=lambda p: str(p.relative_to(selected_run)),
+        )
+        st.json(read_json(selected_file))
+    else:
+        st.warning("No JSON artifacts found.")
+
+
+with tab5:
+    if formatted:
+        st.download_button(
+            "Download Structured Output JSON",
+            data=json.dumps(formatted, ensure_ascii=False, indent=2),
+            file_name=f"formatted_publish_output_{selected_run.name}.json",
+            mime="application/json",
+            use_container_width=True,
+        )
+
+    if publish_item:
+        st.download_button(
+            "Download Raw Publish Payload JSON",
+            data=json.dumps(publish_item, ensure_ascii=False, indent=2),
+            file_name=f"publish_item_{selected_run.name}.json",
+            mime="application/json",
+            use_container_width=True,
+        )
+
+    report_path = REPORTS_DIR / f"client_content_output_{selected_run.name}.json"
+    if report_path.exists():
+        st.download_button(
+            "Download Client Report JSON",
+            data=report_path.read_text(encoding="utf-8"),
+            file_name=report_path.name,
+            mime="application/json",
+            use_container_width=True,
+        )
+
+
+
+
+
+
+
