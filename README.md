@@ -215,3 +215,5 @@ safety:
 ## License
 
 MIT
+#   e g y p t - t r e n d - a u t o m a t i o n  
+ 
